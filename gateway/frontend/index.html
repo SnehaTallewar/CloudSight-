@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudSight — See it, hear it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #12B8A5;
+    --teal-dark: #0D9686;
+    --coral: #E8604F;
+    --coral-dark: #D14C3C;
+    --bg: #F5F4F1;
+    --ink: #1D2333;
+    --ink-dim: #6B7280;
+    --border: #E2E0DA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; }
+  .split { display: grid; grid-template-columns: 3fr 2fr; min-height: 100vh; }
+  @media (max-width: 860px) {
+    .split { grid-template-columns: 1fr; }
+    .illustration-panel { min-height: 320px; order: -1; }
+  }
+  .form-panel { display: flex; flex-direction: column; justify-content: center; padding: 56px 64px; }
+  .eyebrow { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal-dark); font-weight: 600; margin-bottom: 12px; }
+  h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(30px, 4vw, 42px); font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; color: var(--ink); }
+  .subtitle { color: var(--ink-dim); font-size: 15px; max-width: 380px; margin-bottom: 36px; }
+  .field { margin-bottom: 22px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .dropzone { border: 1.5px solid var(--border); border-bottom: 2px solid var(--ink); padding: 16px 4px; cursor: pointer; position: relative; transition: border-color 0.15s ease; }
+  .dropzone:hover, .dropzone.drag { border-bottom-color: var(--teal); }
+  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .dropzone-text { font-size: 15px; color: var(--ink-dim); }
+  .dropzone-text strong { color: var(--ink); }
+  #filename { margin-top: 6px; font-size: 13px; color: var(--teal-dark); display: none; font-weight: 500; }
+  select { width: 100%; background: transparent; border: none; border-bottom: 2px solid var(--border); padding: 12px 4px; color: var(--ink); font-family: 'Inter', sans-serif; font-size: 15px; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 4px center; transition: border-color 0.15s ease; }
+  select:focus { border-bottom-color: var(--teal); outline: none; }
+  button { display: inline-flex; align-items: center; gap: 10px; background: var(--coral); color: #fff; border: none; border-radius: 100px; padding: 15px 28px; font-size: 15px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; margin-top: 8px; }
+  button:hover:not(:disabled) { background: var(--coral-dark); transform: translateX(2px); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .arrow { transition: transform 0.15s ease; }
+  button:hover .arrow { transform: translateX(3px); }
+  .error-box { display: none; background: rgba(232, 96, 79, 0.08); border: 1px solid var(--coral); color: var(--coral-dark); border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 18px; }
+  .error-box.show { display: block; }
+  .result { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border); display: none; }
+  .result.show { display: block; }
+  .wave { display: flex; align-items: center; gap: 4px; height: 26px; margin-bottom: 14px; }
+  .wave span { width: 3px; background: var(--teal); border-radius: 2px; animation: pulse 1.1s ease-in-out infinite; }
+  .wave span:nth-child(1) { height: 40%; animation-delay: 0s; }
+  .wave span:nth-child(2) { height: 70%; animation-delay: 0.1s; }
+  .wave span:nth-child(3) { height: 100%; animation-delay: 0.2s; }
+  .wave span:nth-child(4) { height: 55%; animation-delay: 0.3s; }
+  .wave span:nth-child(5) { height: 85%; animation-delay: 0.4s; }
+  .wave span:nth-child(6) { height: 45%; animation-delay: 0.5s; }
+  .wave span:nth-child(7) { height: 75%; animation-delay: 0.6s; }
+  @keyframes pulse { 0%, 100% { transform: scaleY(0.4); opacity: 0.6; } 50% { transform: scaleY(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .wave span { animation: none; height: 60% !important; } }
+  .result-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); font-weight: 600; margin-bottom: 6px; }
+  .result-text { font-size: 16px; margin-bottom: 18px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { background: rgba(18, 184, 165, 0.08); border: 1px solid rgba(18, 184, 165, 0.3); color: var(--teal-dark); font-size: 13px; padding: 5px 12px; border-radius: 100px; }
+  .illustration-panel { background: var(--teal); display: flex; align-items: center; justify-content: center; padding: 48px; position: relative; overflow: hidden; }
+  .illustration-panel svg { width: 100%; max-width: 420px; height: auto; }
+</style>
+</head>
+<body>
+
+<div class="split">
+
+  <div class="form-panel">
+    <div class="eyebrow">Assistive Vision</div>
+    <h1>See it, hear it.</h1>
+    <p class="subtitle">Upload a photo and get its contents described back to you, translated into your language.</p>
+
+    <form id="detectForm">
+      <div class="field">
+        <label for="fileInput">Photo</label>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*" required>
+          <div class="dropzone-text"><strong>Choose a photo</strong> or drag one here</div>
+          <div id="filename"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="langSelect">Language</label>
+        <select id="langSelect" name="target_lang">
+          <option value="hi">Hindi</option>
+          <option value="te">Telugu</option>
+          <option value="ta">Tamil</option>
+          <option value="kn">Kannada</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+
+      <button type="submit" id="submitBtn">
+        <span id="btnLabel">Describe this photo</span>
+        <span class="arrow">→</span>
+      </button>
+    </form>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="result" id="result">
+      <div class="wave">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="result-label">Description</div>
+      <div class="result-text" id="resultText"></div>
+      <button type="button" id="replayBtn" style="display:none;">
+  🔊 Play description again
+</button>
+<audio id="audioPlayer" controls></audio>
+      <div class="result-label">Objects detected</div>
+      <div class="tags" id="tags"></div>
+    </div>
+  </div>
+<div class="illustration-panel">
+  <img src="gateway\frontend\illustration.png"
+       alt="Illustration of a person using a phone and cane" 
+       style="width: 100%; max-width: 700px; height: auto;">
+</div>
+
+</div>
+
+
+<script>
+  const form = document.getElementById('detectForm');
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  const filenameEl = document.getElementById('filename');
+  const submitBtn = document.getElementById('submitBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const result = document.getElementById('result');
+  const resultText = document.getElementById('resultText');
+  const tagsEl = document.getElementById('tags');
+  const errorBox = document.getElementById('errorBox');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const replayBtn = document.getElementById('replayBtn');
+
+  // Hide audio controls until audio is available.
+  audioPlayer.style.display = 'none';
+  replayBtn.style.display = 'none';
+
+  // Replay the generated description when clicked.
+  replayBtn.addEventListener('click', async () => {
+    try {
+      audioPlayer.currentTime = 0;
+      await audioPlayer.play();
+    } catch (err) {
+      errorBox.textContent =
+        'Could not play audio. Check your browser audio settings.';
+      errorBox.classList.add('show');
+    }
+  });
+
+  // Show the selected filename.
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) {
+      filenameEl.textContent = fileInput.files[0].name;
+      filenameEl.style.display = 'block';
+    }
+  });
+
+  // Support drag-and-drop styling.
+  ['dragover', 'dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.toggle('drag', evt === 'dragover');
+    });
+  });
+
+  // Process the uploaded image.
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    errorBox.classList.remove('show');
+    result.classList.remove('show');
+
+    if (!fileInput.files.length) {
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append(
+      'target_lang',
+      document.getElementById('langSelect').value
+    );
+
+    submitBtn.disabled = true;
+    btnLabel.textContent = 'Looking…';
+
+    // Clear audio from the previous image.
+    audioPlayer.pause();
+    audioPlayer.removeAttribute('src');
+    audioPlayer.load();
+    audioPlayer.style.display = 'none';
+    replayBtn.style.display = 'none';
+
+    try {
+      const response = await fetch('/detect', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        let message = 'Something went wrong reading that photo.';
+
+        try {
+          const errorData = await response.json();
+          message = errorData.detail || message;
+        } catch (_) {}
+
+        throw new Error(message);
+      }
+
+      const data = await response.json();
+
+      // Display the translated description.
+      resultText.textContent =
+        data.translated_text ||
+        (data.detected_objects || []).join(', ');
+
+      // Display detected object tags.
+      tagsEl.innerHTML = '';
+
+      (data.detected_objects || []).forEach(obj => {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = obj;
+        tagsEl.appendChild(tag);
+      });
+
+      // Load and attempt to play the returned audio.
+      if (data.audio_base64) {
+        audioPlayer.src =
+          'data:audio/mpeg;base64,' + data.audio_base64;
+        audioPlayer.style.display = 'block';
+        replayBtn.style.display = 'inline-flex';
+        audioPlayer.load();
+
+        try {
+          await audioPlayer.play();
+        } catch (err) {
+          // Browser autoplay may be blocked.
+          // The visible controls and replay button remain available.
+          console.log('Autoplay blocked or failed:', err);
+        }
+      } else if (data.warnings && data.warnings.length) {
+        errorBox.textContent = data.warnings.join(' ');
+        errorBox.classList.add('show');
+      } else {
+        errorBox.textContent =
+          'No audio was returned by the server.';
+        errorBox.classList.add('show');
+      }
+
+      result.classList.add('show');
+
+    } catch (err) {
+      errorBox.textContent =
+        err.message || 'Could not process that photo. Try again.';
+      errorBox.classList.add('show');
+
+    } finally {
+      submitBtn.disabled = false;
+      btnLabel.textContent = 'Describe this photo';
+    }
+  });
+</script>
+
+
+</body>
+</html>

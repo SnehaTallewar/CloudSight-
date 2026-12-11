@@ -1,0 +1,25 @@
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "8000:8000"        # only the gateway is reachable from outside
+    depends_on:
+      - detection
+      - translation
+      - audio
+    restart: unless-stopped
+
+  detection:
+    build: ./detection
+    mem_limit: 650m        # starting point; tune with `docker stats`
+    restart: unless-stopped
+
+  translation:
+    build: ./translation
+    mem_limit: 100m
+    restart: unless-stopped
+
+  audio:
+    build: ./audio
+    mem_limit: 100m
+    restart: unless-stopped
